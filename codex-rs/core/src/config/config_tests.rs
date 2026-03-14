@@ -105,6 +105,17 @@ persistence = "none"
         history_no_persistence_cfg.history
     );
 
+    let stop_hook_allow_infinite_blocking = r#"
+stop_hook_allow_infinite_blocking = true
+"#;
+    let stop_hook_allow_infinite_blocking_cfg =
+        toml::from_str::<ConfigToml>(stop_hook_allow_infinite_blocking)
+            .expect("TOML deserialization should succeed");
+    assert_eq!(
+        Some(true),
+        stop_hook_allow_infinite_blocking_cfg.stop_hook_allow_infinite_blocking
+    );
+
     let memories = r#"
 [memories]
 no_memories_if_mcp_or_web_search = true
@@ -4207,6 +4218,7 @@ fn test_precedence_fixture_with_o3_profile() -> std::io::Result<()> {
             enforce_residency: Constrained::allow_any(None),
             user_instructions: None,
             notify: None,
+            stop_hook_allow_infinite_blocking: false,
             cwd: fixture.cwd(),
             cli_auth_credentials_store_mode: Default::default(),
             mcp_servers: Constrained::allow_any(HashMap::new()),
@@ -4346,6 +4358,7 @@ fn test_precedence_fixture_with_gpt3_profile() -> std::io::Result<()> {
         enforce_residency: Constrained::allow_any(None),
         user_instructions: None,
         notify: None,
+        stop_hook_allow_infinite_blocking: false,
         cwd: fixture.cwd(),
         cli_auth_credentials_store_mode: Default::default(),
         mcp_servers: Constrained::allow_any(HashMap::new()),
@@ -4483,6 +4496,7 @@ fn test_precedence_fixture_with_zdr_profile() -> std::io::Result<()> {
         enforce_residency: Constrained::allow_any(None),
         user_instructions: None,
         notify: None,
+        stop_hook_allow_infinite_blocking: false,
         cwd: fixture.cwd(),
         cli_auth_credentials_store_mode: Default::default(),
         mcp_servers: Constrained::allow_any(HashMap::new()),
@@ -4606,6 +4620,7 @@ fn test_precedence_fixture_with_gpt5_profile() -> std::io::Result<()> {
         enforce_residency: Constrained::allow_any(None),
         user_instructions: None,
         notify: None,
+        stop_hook_allow_infinite_blocking: false,
         cwd: fixture.cwd(),
         cli_auth_credentials_store_mode: Default::default(),
         mcp_servers: Constrained::allow_any(HashMap::new()),

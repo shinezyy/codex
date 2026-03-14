@@ -303,6 +303,10 @@ pub struct Config {
     /// If unset the feature is disabled.
     pub notify: Option<Vec<String>>,
 
+    /// When `true`, allows the stop hook to block the same turn repeatedly
+    /// instead of suppressing the second and later blocks. Defaults to `false`.
+    pub stop_hook_allow_infinite_blocking: bool,
+
     /// TUI notifications preference. When set, the TUI will send terminal notifications on
     /// approvals and turn completions when not focused.
     pub tui_notifications: Notifications,
@@ -1207,6 +1211,10 @@ pub struct ConfigToml {
     /// Optional external command to spawn for end-user notifications.
     #[serde(default)]
     pub notify: Option<Vec<String>>,
+
+    /// When `true`, allows the stop hook to block the same turn repeatedly
+    /// instead of suppressing the second and later blocks. Defaults to `false`.
+    pub stop_hook_allow_infinite_blocking: Option<bool>,
 
     /// System instructions.
     pub instructions: Option<String>,
@@ -2612,6 +2620,9 @@ impl Config {
             approvals_reviewer,
             enforce_residency: enforce_residency.value,
             notify: cfg.notify,
+            stop_hook_allow_infinite_blocking: cfg
+                .stop_hook_allow_infinite_blocking
+                .unwrap_or(false),
             user_instructions,
             base_instructions,
             personality,

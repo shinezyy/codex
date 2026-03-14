@@ -2415,6 +2415,10 @@
       ],
       "description": "Directory where Codex stores the SQLite state DB. Defaults to `$CODEX_SQLITE_HOME` when set. Otherwise uses `$CODEX_HOME`."
     },
+    "stop_hook_allow_infinite_blocking": {
+      "description": "When `true`, allows the stop hook to block the same turn repeatedly instead of suppressing the second and later blocks. Defaults to `false`.",
+      "type": "boolean"
+    },
     "suppress_unstable_features_warning": {
       "description": "Suppress warnings about unstable (under development) features.",
       "type": "boolean"

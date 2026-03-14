@@ -26,6 +26,12 @@ Codex can run a notification hook when the agent finishes a turn. See the config
 
 When Codex knows which client started the turn, the legacy notify JSON payload also includes a top-level `client` field. The TUI reports `codex-tui`, and the app server reports the `clientInfo.name` value from `initialize`.
 
+## Stop hook blocking
+
+Set `stop_hook_allow_infinite_blocking = true` in `~/.codex/config.toml` to let
+the stop hook block the same turn repeatedly. By default, Codex suppresses the
+second and later stop-hook blocks in a turn to avoid infinite hook loops.
+
 ## JSON Schema
 
 The generated JSON Schema for `config.toml` lives at `codex-rs/core/config.schema.json`.

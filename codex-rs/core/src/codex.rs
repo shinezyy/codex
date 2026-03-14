@@ -5847,7 +5847,18 @@ pub(crate) async fn run_turn(
                             .await;
                     }
                     if stop_outcome.should_block {
-                        if let Some(continuation_prompt) = stop_outcome.continuation_prompt.clone()
+                        if stop_hook_active
+                            && !turn_context.config.stop_hook_allow_infinite_blocking
+                        {
+                            sess.send_event(
+                                &turn_context,
+                                EventMsg::Warning(WarningEvent {
+                                    message: "Stop hook blocked twice in the same turn; ignoring the second block to avoid an infinite loop. Set `stop_hook_allow_infinite_blocking = true` in ~/.codex/config.toml to allow repeated stop-hook blocking.".to_string(),
+                                }),
+                            )
+                            .await;
+                        } else if let Some(continuation_prompt) =
+                            stop_outcome.continuation_prompt.clone()
                         {
                             let developer_message: ResponseItem =
                                 DeveloperInstructions::new(continuation_prompt).into();

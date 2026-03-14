@@ -100,7 +100,90 @@ fn read_stop_hook_inputs(home: &Path) -> Result<Vec<serde_json::Value>> {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn stop_hook_can_block_multiple_times_in_same_turn() -> Result<()> {
+async fn stop_hook_blocks_once_per_turn_by_default() -> Result<()> {
+    skip_if_no_network!(Ok(()));
+
+    let server = start_mock_server().await;
+    let responses = mount_sse_sequence(
+        &server,
+        vec![
+            sse(vec![
+                ev_response_created("resp-1"),
+                ev_assistant_message("msg-1", "draft one"),
+                ev_completed("resp-1"),
+            ]),
+            sse(vec![
+                ev_response_created("resp-2"),
+                ev_assistant_message("msg-2", "draft two"),
+                ev_completed("resp-2"),
+            ]),
+        ],
+    )
+    .await;
+
+    let mut builder = test_codex()
+        .with_pre_build_hook(|home| {
+            if let Err(error) = write_stop_hook(
+                home,
+                &[FIRST_CONTINUATION_PROMPT, SECOND_CONTINUATION_PROMPT],
+            ) {
+                panic!("failed to write stop hook test fixture: {error}");
+            }
+        })
+        .with_config(|config| {
+            config
+                .features
+                .enable(Feature::CodexHooks)
+                .expect("test config should allow feature update");
+        });
+    let test = builder.build(&server).await?;
+
+    test.submit_turn("hello from the sea").await?;
+
+    let requests = responses.requests();
+    assert_eq!(requests.len(), 2);
+    assert!(
+        requests[1]
+            .message_input_texts("developer")
+            .contains(&FIRST_CONTINUATION_PROMPT.to_string()),
+        "second request should include the first continuation prompt",
+    );
+    assert!(
+        !requests[1]
+            .message_input_texts("developer")
+            .contains(&SECOND_CONTINUATION_PROMPT.to_string()),
+        "second request should not include the second continuation prompt",
+    );
+
+    let hook_inputs = read_stop_hook_inputs(test.codex_home_path())?;
+    assert_eq!(hook_inputs.len(), 2);
+    assert_eq!(
+        hook_inputs
+            .iter()
+            .map(|input| input["stop_hook_active"]
+                .as_bool()
+                .expect("stop_hook_active bool"))
+            .collect::<Vec<_>>(),
+        vec![false, true],
+    );
+
+    let rollout_path = test.codex.rollout_path().expect("rollout path");
+    let rollout_text = fs::read_to_string(&rollout_path)?;
+    let developer_texts = rollout_developer_texts(&rollout_text)?;
+    assert!(
+        developer_texts.contains(&FIRST_CONTINUATION_PROMPT.to_string()),
+        "rollout should persist the first continuation prompt",
+    );
+    assert!(
+        !developer_texts.contains(&SECOND_CONTINUATION_PROMPT.to_string()),
+        "rollout should not persist the ignored continuation prompt",
+    );
+
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stop_hook_can_block_multiple_times_in_same_turn_when_enabled() -> Result<()> {
     skip_if_no_network!(Ok(()));
 
     let server = start_mock_server().await;
@@ -136,6 +219,7 @@ async fn stop_hook_can_block_multiple_times_in_same_turn() -> Result<()> {
             }
         })
         .with_config(|config| {
+            config.stop_hook_allow_infinite_blocking = true;
             config
                 .features
                 .enable(Feature::CodexHooks)
